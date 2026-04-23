@@ -16,6 +16,17 @@ const settlementModal = reactive({
     payment_method: 'cash',
 });
 const successMessage = ref('');
+const showSuccessModal = ref(false);
+
+const showSuccess = (message) => {
+    successMessage.value = message;
+    showSuccessModal.value = true;
+};
+
+const closeSuccessModal = () => {
+    showSuccessModal.value = false;
+    successMessage.value = '';
+};
 
 const showReceipt = (order) => {
     receiptOrder.value = order;
@@ -115,10 +126,7 @@ const settleOrder = () => {
         onSuccess: () => {
             settlementModal.order.is_served = true;
             settlementModal.open = false;
-            successMessage.value = 'Order marked paid successfully.';
-            window.setTimeout(() => {
-                successMessage.value = '';
-            }, 3000);
+            showSuccess('Order marked paid successfully.');
         },
     });
 };
@@ -128,14 +136,11 @@ const deleteOrder = (order) => {
         return;
     }
 
-    router.delete(`/orders/${order.id}`, {}, {
+    router.delete(`/orders/${order.id}`, {
         preserveScroll: true,
         onSuccess: () => {
             recentOrders.value = recentOrders.value.filter((item) => item.id !== order.id);
-            successMessage.value = 'Order deleted successfully.';
-            window.setTimeout(() => {
-                successMessage.value = '';
-            }, 3000);
+            showSuccess('Order deleted successfully.');
         },
     });
 };
@@ -147,10 +152,7 @@ const serveOrder = (order) => {
         preserveScroll: true,
         onSuccess: () => {
             order.is_served = true;
-            successMessage.value = 'Takeaway order marked as served.';
-            window.setTimeout(() => {
-                successMessage.value = '';
-            }, 3000);
+            showSuccess('Takeaway order marked as served.');
         },
     });
 };
@@ -289,8 +291,37 @@ const serveOrder = (order) => {
             </div>
         </div>
 
-        <div v-if="successMessage" class="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-full bg-stone-950 px-5 py-3 text-sm font-medium text-white shadow-2xl">
-            {{ successMessage }}
+        <div v-if="showSuccessModal" class="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/70 px-4 backdrop-blur-sm">
+            <div class="absolute inset-0 animate-fade-in" @click="closeSuccessModal"></div>
+            <div class="relative w-full max-w-sm rounded-[2rem] border border-emerald-400/20 bg-white p-8 text-center shadow-[0_30px_80px_rgba(16,185,129,0.18)] animate-success-pop">
+                <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500 ring-8 ring-emerald-500/5">
+                    <svg class="h-8 w-8 animate-success-check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <p class="text-xs font-semibold uppercase tracking-[0.35em] text-emerald-500">Success</p>
+                <h3 class="mt-3 text-2xl font-semibold text-stone-900">Done</h3>
+                <p class="mt-3 text-sm text-stone-500">{{ successMessage }}</p>
+                <button type="button" class="mt-7 w-full rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-400" @click="closeSuccessModal">
+                    Close
+                </button>
+            </div>
         </div>
     </div>
 </template>
+
+<style>
+@keyframes success-pop {
+    0% { opacity: 0; transform: translateY(18px) scale(0.92); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.02); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes success-check {
+    0% { opacity: 0; transform: scale(0.5) rotate(-12deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.animate-success-pop { animation: success-pop 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-success-check { animation: success-check 0.28s ease-out 0.08s both; }
+</style>

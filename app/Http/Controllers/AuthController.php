@@ -18,7 +18,7 @@ class AuthController extends Controller
 
         return Inertia::render('Auth/Login', [
             'loginDefaults' => [
-                'email' => 'hammadhaxxan5@gmai.com',
+                'email' => 'hammadhaxxan5@gmail.com',
                 'password' => '12345678',
             ],
         ]);

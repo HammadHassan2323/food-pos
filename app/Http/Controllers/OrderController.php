@@ -474,4 +474,39 @@ class OrderController extends Controller
             'order' => $order->fresh()->load('table:id,name', 'items.product:id,name', 'items.deal:id,name'),
         ]);
     }
+
+    /**
+     * Scan barcode to find order (for table billing)
+     */
+    public function scan(Request $request, string $code)
+    {
+        $order = Order::where('order_number', $code)
+            ->with(['table:id,name', 'items.product:id,name', 'items.deal:id,name'])
+            ->firstOrFail();
+
+        if ($order->status === 'completed') {
+            return response()->json(['error' => 'Order already paid'], 400);
+        }
+
+        return response()->json([
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'total_amount' => $order->total_amount,
+                'payment_method' => $order->payment_method,
+                'status' => $order->status,
+                'order_type' => $order->order_type,
+                'daily_token' => $order->daily_token,
+                'customer_name' => $order->customer_name,
+                'created_at' => $order->created_at,
+                'subtotal_amount' => $order->subtotal_amount,
+                'tax_amount' => $order->tax_amount,
+                'table' => $order->table,
+                'priority' => $order->priority,
+                'is_served' => $order->is_served,
+                'items' => $order->items,
+            ]
+        ]);
+    }
 }
+

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
@@ -43,7 +44,7 @@ class UserManagementController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
-        $currentUser = auth()->user();
+        $currentUser = Auth::user();
 
         if ($currentUser?->id === $user->id && $user->isAdmin()) {
             $adminCount = User::where('role', 'admin')->count();
@@ -64,7 +65,7 @@ class UserManagementController extends Controller
             'ids' => ['required', 'array', 'min:1'],
         ]);
 
-        $currentUser = auth()->user();
+        $currentUser = Auth::user();
         $adminCount = User::where('role', 'admin')->count();
 
         if ($currentUser?->id && in_array($currentUser->id, $validated['ids'])) {

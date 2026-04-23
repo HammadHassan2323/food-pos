@@ -16,6 +16,29 @@ const form = reactive({
     stock_quantity: props.product.stock_quantity,
 });
 
+const successMessage = ref('');
+const showNewCategoryModal = ref(false);
+const newCategoryName = ref('');
+
+const createNewCategory = () => {
+    if (!newCategoryName.value.trim()) return;
+
+    router.post('/admin/categories', { name: newCategoryName.value }, {
+        preserveState: true,
+        onSuccess: (page) => {
+            const newCat = page.props.categories.find(c => c.name === newCategoryName.value);
+            if (newCat) {
+                props.categories.push(newCat);
+            }
+            form.category_id = newCat?.id || '';
+            showNewCategoryModal.value = false;
+            newCategoryName.value = '';
+            successMessage.value = 'New category created!';
+            setTimeout(() => successMessage.value = '', 2000);
+        },
+    });
+};
+
 const updateProduct = () => {
     router.put(`/admin/products/${props.product.id}`, form, {
         onSuccess: () => router.visit('/admin/products'),
@@ -42,9 +65,21 @@ const updateProduct = () => {
                 <div class="grid gap-4 md:grid-cols-2">
                     <div>
                         <label class="block text-sm font-medium text-stone-700">Category</label>
-                        <select v-model="form.category_id" class="mt-1 w-full rounded-2xl border border-stone-200 px-4 py-3">
-                            <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
-                        </select>
+                        <div class="relative">
+                            <select v-model="form.category_id" class="mt-1 w-full rounded-2xl border border-stone-200 px-4 py-3 pr-24">
+                                <option value="">Select category</option>
+                                <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                                <option value="new-category">+ Add another item</option>
+                            </select>
+                            <button v-if="form.category_id === 'new-category'" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-white" @click="showNewCategoryModal = true">New</button>
+                        </div>
+                        <div v-if="showNewCategoryModal" class="mt-2 p-3 bg-orange-50 rounded-xl">
+                            <input v-model="newCategoryName" placeholder="New category name" class="w-full p-2 border rounded-lg">
+                            <div class="flex gap-2 mt-2">
+                                <button type="button" class="flex-1 bg-green-500 text-white p-2 rounded-lg text-sm" @click="createNewCategory">Create</button>
+                                <button type="button" class="flex-1 bg-gray-500 text-white p-2 rounded-lg text-sm" @click="showNewCategoryModal = false; form.category_id = ''">Cancel</button>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-stone-700">Name</label>

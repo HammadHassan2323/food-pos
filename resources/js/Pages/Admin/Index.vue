@@ -23,6 +23,8 @@ const productForm = reactive({ category_id: props.categories?.[0]?.id ?? '', nam
 const editingProduct = ref(null);
 const editProductForm = reactive({ category_id: '', name: '', description: '', price: '', image_path: '', stock_quantity: 0 });
 
+const activeTab = ref('settings');
+
 const dealForm = reactive({ name: '', description: '', price: '', is_active: true, items: [{ product_id: props.products?.[0]?.id ?? '', quantity: 1 }] });
 const editingDeal = ref(null);
 const editDealForm = reactive({ name: '', description: '', price: '', is_active: true, items: [] });
@@ -42,6 +44,36 @@ const currency = (value) => new Intl.NumberFormat('en-PK', { style: 'currency', 
 const logout = () => router.post('/logout');
 const addDealLine = () => dealForm.items.push({ product_id: props.products?.[0]?.id ?? '', quantity: 1 });
 const addEditDealLine = () => editDealForm.items.push({ product_id: props.products?.[0]?.id ?? '', quantity: 1 });
+const newCategoryName = ref('');
+const showNewCategoryModal = ref(false);
+
+const createCategory = () => {
+    if (!newCategoryName.value.trim()) return;
+
+    router.post('/admin/categories', { name: newCategoryName.value.trim() }, {
+        preserveState: true,
+        onSuccess: () => {
+            productForm.category_id = '';
+            newCategoryName.value = '';
+            showNewCategoryModal.value = false;
+            successMessage.value = 'Category created!';
+            showSaveSuccess.value = true;
+        }
+    });
+};
+
+const deleteCategory = (category) => {
+    if (!confirm(`Delete "${category.name}" category? Products will be unassigned.`)) return;
+
+    router.delete(`/admin/categories/${category.id}`, {
+        preserveState: true,
+        onSuccess: () => {
+            successMessage.value = 'Category deleted!';
+            showSaveSuccess.value = true;
+        }
+    });
+};
+
 const createProduct = () => { router.post('/admin/products', productForm, { onSuccess: () => { successMessage.value = 'Product saved!'; showSaveSuccess.value = true; } }); };
 const createDeal = () => { router.post('/admin/deals', dealForm, { onSuccess: () => { successMessage.value = 'Deal saved!'; showSaveSuccess.value = true; Object.assign(dealForm, { name: '', description: '', price: '', is_active: true, items: [{ product_id: props.products?.[0]?.id ?? '', quantity: 1 }] }); } }); };
 const createUser = () => { router.post('/admin/users', userForm, { onSuccess: () => { successMessage.value = 'User created!'; showSaveSuccess.value = true; Object.assign(userForm, { name: '', email: '', role: 'staff', password: '' }); } }); };
@@ -130,233 +162,482 @@ const getDeleteMessage = () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-stone-100 text-stone-900">
-        <header class="border-b border-stone-200 bg-white">
-            <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6">
-                <div><p class="text-sm uppercase tracking-[0.32em] text-orange-500">Admin Console</p><h1 class="mt-1 text-3xl font-semibold">Restaurant Management</h1></div>
-                <div class="flex items-center gap-3">
-                    <a href="/pos" class="rounded-2xl border border-stone-200 px-4 py-2 text-sm font-medium text-stone-700">Open POS</a>
-                    <button type="button" class="rounded-2xl bg-stone-950 px-4 py-2 text-sm font-medium text-white" @click="logout">Logout</button>
+    <div class="min-h-screen bg-slate-950 text-slate-300 font-sans selection:bg-indigo-500/30 overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-full md:w-64 flex-shrink-0 bg-slate-900/40 backdrop-blur-2xl border-r border-slate-800/60 flex flex-col z-20">
+            <div class="h-20 flex items-center px-6 border-b border-slate-800/60">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-[0_0_15px_rgba(99,102,241,0.5)]">
+                    A
+                </div>
+                <div class="ml-3">
+                    <h1 class="text-white font-heading font-bold text-lg leading-tight tracking-wide">Fast<span class="text-indigo-400">Admin</span></h1>
                 </div>
             </div>
-        </header>
+            
+            <nav class="flex-1 overflow-y-auto py-6 px-4 space-y-2 custom-scrollbar">
+                <button @click="activeTab = 'settings'" class="w-full flex items-center px-4 py-3 rounded-2xl transition-all duration-300" :class="activeTab === 'settings' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span class="font-bold text-sm">Settings</span>
+                </button>
+                <button @click="activeTab = 'products'" class="w-full flex items-center px-4 py-3 rounded-2xl transition-all duration-300" :class="activeTab === 'products' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    <span class="font-bold text-sm">Products</span>
+                </button>
+                <button @click="activeTab = 'deals'" class="w-full flex items-center px-4 py-3 rounded-2xl transition-all duration-300" :class="activeTab === 'deals' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+                    <span class="font-bold text-sm">Deals</span>
+                </button>
+                <button @click="activeTab = 'users'" class="w-full flex items-center px-4 py-3 rounded-2xl transition-all duration-300" :class="activeTab === 'users' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <span class="font-bold text-sm">Users</span>
+                </button>
+                <button @click="activeTab = 'tables'" class="w-full flex items-center px-4 py-3 rounded-2xl transition-all duration-300" :class="activeTab === 'tables' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner' : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    <span class="font-bold text-sm">Tables</span>
+                </button>
+            </nav>
 
-        <main class="mx-auto grid max-w-7xl gap-6 px-4 py-6 md:px-6 xl:grid-cols-2">
-            <div v-if="page.props.flash?.success" class="col-span-full rounded-2xl bg-emerald-50 border border-emerald-200 px-6 py-4"><p class="text-sm font-medium text-emerald-800">{{ page.props.flash.success.message }}</p></div>
+            <div class="p-4 border-t border-slate-800/60 space-y-3">
+                <a href="/pos" class="flex items-center justify-center w-full py-3 rounded-xl bg-slate-800/50 hover:bg-slate-700/50 text-white font-medium transition-colors border border-slate-700/50">
+                    Terminal POS
+                </a>
+                <button @click="logout" class="flex items-center justify-center w-full py-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-medium transition-colors border border-rose-500/20">
+                    Logout
+                </button>
+            </div>
+        </aside>
 
-            <!-- Settings -->
-            <section class="rounded-[2rem] bg-white p-6 shadow-sm">
-                <h2 class="text-xl font-semibold">Restaurant Settings</h2>
-                <div class="mt-5 grid gap-4 md:grid-cols-2">
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Restaurant Name</span><input v-model="settingsForm.site_name" placeholder="e.g. Burger Point" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Primary Phone</span><input v-model="settingsForm.phone_primary" placeholder="+92 300 1234567" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Secondary Phone</span><input v-model="settingsForm.phone_secondary" placeholder="Optional" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2 md:col-span-2"><span class="text-sm font-medium text-stone-700">Address</span><input v-model="settingsForm.address" placeholder="Branch address" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2 md:col-span-2"><span class="text-sm font-medium text-stone-700">Logo URL</span><input v-model="settingsForm.logo_path" placeholder="Full image URL" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2 md:col-span-2"><span class="text-sm font-medium text-stone-700">Receipt Footer</span><input v-model="settingsForm.receipt_footer_message" placeholder="Message on receipts" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Tax Rate (%)</span><input v-model="settingsForm.tax_rate" type="number" step="0.01" class="rounded-2xl border border-stone-200 px-4 py-3"></label>
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col relative z-10 overflow-hidden bg-slate-900/30">
+            <header class="h-20 px-6 md:px-10 flex items-center justify-between border-b border-slate-800/60 bg-slate-900/20 backdrop-blur-md">
+                <div>
+                    <h2 class="text-2xl font-heading font-semibold text-white capitalize tracking-tight">{{ activeTab }}</h2>
+                    <p class="text-xs uppercase tracking-widest text-slate-500 mt-0.5">Management Console</p>
                 </div>
-                <button type="button" class="mt-4 rounded-2xl bg-orange-500 px-5 py-3 font-semibold text-white" @click="saveSettings">Save Settings</button>
-            </section>
+            </header>
 
-            <!-- Products -->
-            <section class="rounded-[2rem] bg-white p-6 shadow-sm">
-                <h2 class="text-xl font-semibold">Add Product</h2>
-                <div class="mt-5 grid gap-4 md:grid-cols-2">
-                    <select v-model="productForm.category_id" class="rounded-2xl border border-stone-200 px-4 py-3"><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select>
-                    <input v-model="productForm.name" placeholder="Product name" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="productForm.price" type="number" step="0.01" placeholder="Price" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="productForm.stock_quantity" type="number" placeholder="Stock" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="productForm.image_path" placeholder="Image URL" class="rounded-2xl border border-stone-200 px-4 py-3 md:col-span-2">
-                    <textarea v-model="productForm.description" placeholder="Description" class="min-h-24 rounded-2xl border border-stone-200 px-4 py-3 md:col-span-2"></textarea>
+            <div class="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
+                
+                <div v-if="page.props.flash?.success" class="mb-6 p-4 rounded-2xl glass-panel-dark border border-emerald-500/30 text-emerald-400 flex items-center gap-3 animate-slide-up">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="font-bold">{{ page.props.flash.success.message }}</p>
                 </div>
-                <button type="button" class="mt-4 rounded-2xl bg-orange-500 px-5 py-3 font-semibold text-white" @click="createProduct">Save Product</button>
 
-                <div class="mt-6 space-y-3">
-                    <div class="mb-3 flex items-center justify-between rounded-xl bg-orange-50 px-3 py-2 border border-orange-200"><span class="text-sm font-medium text-orange-800">{{ selectedProducts.length }} selected</span><button v-if="selectedProducts.length > 0" type="button" class="rounded-xl bg-red-500 px-3 py-1 text-xs font-semibold text-white" @click="confirmBatchDelete('product')">Delete Selected</button></div>
-                    <article v-for="product in products" :key="product.id" class="rounded-2xl border border-stone-200 px-4 py-3" :class="{'border-orange-500 bg-orange-50':selectedProducts.includes(product.id)}">
-                        <div class="flex items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <input type="checkbox" :checked="selectedProducts.includes(product.id)" class="h-5 w-5 rounded border-stone-300 text-orange-500" @change="toggleSelect('products', product.id)">
-                                <div><h3 class="font-semibold">{{ product.name }}</h3><p class="text-sm text-stone-500">{{ product.category?.name }} • Stock {{ product.stock_quantity }}</p></div>
+                <!-- Settings Tab -->
+                <div v-show="activeTab === 'settings'" class="animate-fade-in max-w-4xl space-y-6">
+                    <section class="glass-panel-dark rounded-[2rem] p-8 border border-slate-800/60">
+                        <div class="mb-8">
+                            <h3 class="text-xl font-heading font-bold text-white">General Settings</h3>
+                            <p class="text-sm text-slate-400 mt-1">Configure your restaurant's core information.</p>
+                        </div>
+                        <div class="grid gap-6 md:grid-cols-2">
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Restaurant Name</span><input v-model="settingsForm.site_name" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Primary Phone</span><input v-model="settingsForm.phone_primary" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Secondary Phone</span><input v-model="settingsForm.phone_secondary" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Tax Rate (%)</span><input v-model="settingsForm.tax_rate" type="number" step="0.01" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2 md:col-span-2"><span class="text-sm font-bold text-slate-400">Address</span><input v-model="settingsForm.address" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2 md:col-span-2"><span class="text-sm font-bold text-slate-400">Logo URL</span><input v-model="settingsForm.logo_path" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2 md:col-span-2"><span class="text-sm font-bold text-slate-400">Receipt Footer Message</span><input v-model="settingsForm.receipt_footer_message" class="glass-input p-4 rounded-xl text-white"></label>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-slate-800/60">
+                            <button type="button" class="btn-glow bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30" @click="saveSettings">Save Settings</button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Products Tab -->
+                <div v-show="activeTab === 'products'" class="animate-fade-in max-w-5xl space-y-8">
+                    <section class="glass-panel-dark rounded-[2rem] p-8 border border-slate-800/60">
+                        <div class="mb-8">
+                            <h3 class="text-xl font-heading font-bold text-white">Add New Product</h3>
+                            <p class="text-sm text-slate-400 mt-1">Add items to your point of sale menu.</p>
+                        </div>
+                        <div class="grid gap-6 md:grid-cols-2">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Category</label>
+                                <select v-model="productForm.category_id" class="glass-input w-full p-4 rounded-xl text-white appearance-none cursor-pointer">
+                                    <optgroup label="Categories" class="bg-slate-900 text-white">
+                                        <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+                                    </optgroup>
+                                </select>
+                                <button type="button" class="mt-3 w-full py-3 rounded-xl border border-dashed border-indigo-500/50 text-indigo-400 font-bold hover:bg-indigo-500/10 transition-colors" @click="showNewCategoryModal = true">+ New Category</button>
                             </div>
-                            <div class="flex items-center gap-2"><p class="font-semibold text-orange-500">{{ currency(product.price) }}</p><button type="button" class="rounded-2xl bg-blue-500 px-3 py-1 text-xs font-semibold text-white" @click="openEditProduct(product)">Edit</button><button type="button" class="rounded-2xl bg-red-500 px-3 py-1 text-xs font-semibold text-white" @click="confirmDelete('product', product)">Delete</button></div>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <!-- Deals -->
-            <section class="rounded-[2rem] bg-white p-6 shadow-sm">
-                <h2 class="text-xl font-semibold">Create Deal</h2>
-                <div class="mt-5 grid gap-4">
-                    <input v-model="dealForm.name" placeholder="Deal name" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <textarea v-model="dealForm.description" placeholder="Deal description" class="min-h-20 rounded-2xl border border-stone-200 px-4 py-3"></textarea>
-                    <input v-model="dealForm.price" type="number" step="0.01" placeholder="Deal price" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-stone-600"><input v-model="dealForm.is_active" type="checkbox"><span>Deal is active</span></label>
-                    <div class="space-y-3 rounded-2xl bg-stone-50 p-4">
-                        <div v-for="(item, index) in dealForm.items" :key="index" class="grid gap-3 md:grid-cols-[1fr_100px_40px]">
-                            <select v-model="item.product_id" class="rounded-2xl border border-stone-200 px-4 py-3"><option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option></select>
-                            <input v-model="item.quantity" type="number" min="1" class="rounded-2xl border border-stone-200 px-4 py-3">
-                            <button type="button" class="rounded-2xl bg-red-500 px-2 py-3 text-white font-semibold" @click="dealForm.items.splice(index, 1)">×</button>
-                        </div>
-                        <button type="button" class="rounded-2xl border border-dashed border-orange-300 px-4 py-3 text-sm font-medium text-orange-500" @click="addDealLine">Add Another Item</button>
-                    </div>
-                </div>
-                <button type="button" class="mt-4 rounded-2xl bg-orange-500 px-5 py-3 font-semibold text-white" @click="createDeal">Save Deal</button>
-
-                <div class="mt-6 space-y-3">
-                    <div class="mb-3 flex items-center justify-between rounded-xl bg-orange-50 px-3 py-2 border border-orange-200"><span class="text-sm font-medium text-orange-800">{{ selectedDeals.length }} selected</span><button v-if="selectedDeals.length > 0" type="button" class="rounded-xl bg-red-500 px-3 py-1 text-xs font-semibold text-white" @click="confirmBatchDelete('deal')">Delete Selected</button></div>
-                    <article v-for="deal in deals" :key="deal.id" class="rounded-2xl border border-stone-200 px-4 py-3" :class="{'border-orange-500 bg-orange-50':selectedDeals.includes(deal.id)}">
-                        <div class="flex items-start justify-between gap-4">
-                            <div class="flex items-start gap-3">
-                                <input type="checkbox" :checked="selectedDeals.includes(deal.id)" class="mt-1 h-5 w-5 rounded border-stone-300 text-orange-500" @change="toggleSelect('deals', deal.id)">
-                                <div><h3 class="font-semibold">{{ deal.name }}</h3><p class="text-sm text-stone-500">{{ deal.description }}</p><p class="mt-2 text-xs uppercase tracking-[0.2em] text-stone-400">{{ deal.items.map(i=>`${i.quantity}x ${i.product?.name}`).join(', ') }}</p></div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Product Name</label>
+                                <input v-model="productForm.name" class="glass-input w-full p-4 rounded-xl text-white">
                             </div>
-                            <div class="flex flex-col items-end gap-2"><span class="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-600">{{ currency(deal.price) }}</span><div class="flex gap-1"><button type="button" class="rounded-2xl bg-blue-500 px-2 py-1 text-xs font-semibold text-white" @click="openEditDeal(deal)">Edit</button><button type="button" class="rounded-2xl bg-red-500 px-2 py-1 text-xs font-semibold text-white" @click="confirmDelete('deal', deal)">Delete</button></div></div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Price</label>
+                                <input v-model="productForm.price" type="number" step="0.01" class="glass-input w-full p-4 rounded-xl text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Stock Quantity</label>
+                                <input v-model="productForm.stock_quantity" type="number" class="glass-input w-full p-4 rounded-xl text-white">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Image URL</label>
+                                <input v-model="productForm.image_path" class="glass-input w-full p-4 rounded-xl text-white">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-bold text-slate-400 mb-2">Description</label>
+                                <textarea v-model="productForm.description" class="glass-input w-full p-4 rounded-xl text-white min-h-[100px]"></textarea>
+                            </div>
                         </div>
-                    </article>
-                </div>
-            </section>
+                        <div class="mt-8 pt-6 border-t border-slate-800/60">
+                            <button type="button" class="btn-glow bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30" @click="createProduct">Save Product</button>
+                        </div>
+                    </section>
 
-            <!-- Users -->
-            <section class="rounded-[2rem] bg-white p-6 shadow-sm">
-                <h2 class="text-xl font-semibold">Users</h2>
-                <div class="mt-5 grid gap-4">
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Full Name</span><input v-model="userForm.name" placeholder="Enter full name" class="w-full rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Email</span><input v-model="userForm.email" placeholder="Enter email" class="w-full rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Role</span><select v-model="userForm.role" class="w-full rounded-2xl border border-stone-200 px-4 py-3"><option value="staff">Staff</option><option value="admin">Admin</option></select></label>
-                    <label class="grid gap-2"><span class="text-sm font-medium text-stone-700">Password</span><input v-model="userForm.password" type="password" placeholder="Enter password" class="w-full rounded-2xl border border-stone-200 px-4 py-3"></label>
-                    <button type="button" class="rounded-2xl bg-stone-950 px-5 py-3 font-semibold text-white" @click="createUser">Create User</button>
-                    <div v-if="page.props.errors && Object.keys(page.props.errors).length" class="space-y-2 rounded-2xl bg-rose-50 p-4 text-sm text-rose-700"><p v-for="(m,f) in page.props.errors" :key="f">{{ m }}</p></div>
-                    <div class="space-y-2">
-                        <div class="mb-3 flex items-center justify-between rounded-xl bg-orange-50 px-3 py-2 border border-orange-200"><span class="text-sm font-medium text-orange-800">{{ selectedUsers.length }} selected</span><button v-if="selectedUsers.length > 0" type="button" class="rounded-xl bg-red-500 px-3 py-1 text-xs font-semibold text-white" @click="confirmBatchDelete('user')">Delete Selected</button></div>
-                        <article v-for="user in users" :key="user.id" class="rounded-2xl border border-stone-200 px-4 py-3" :class="{'border-orange-500 bg-orange-50':selectedUsers.includes(user.id)}">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-3">
-                                    <input type="checkbox" :checked="selectedUsers.includes(user.id)" class="h-5 w-5 rounded border-stone-300 text-orange-500" @change="toggleSelect('users', user.id)">
-                                    <div><p class="font-medium">{{ user.name }}</p><p class="text-sm text-stone-500">{{ user.email }} • {{ user.role }}</p></div>
+                    <section>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-heading font-bold text-white">Menu Items</h3>
+                            <div v-if="selectedProducts.length > 0" class="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 px-4 py-2 rounded-xl">
+                                <span class="text-sm font-bold text-rose-400">{{ selectedProducts.length }} selected</span>
+                                <button class="bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-rose-500/20" @click="confirmBatchDelete('product')">Delete All</button>
+                            </div>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            <article v-for="product in products" :key="product.id" class="glass-panel-dark rounded-2xl p-4 border border-slate-800/60 transition-colors" :class="{'border-indigo-500/50 bg-indigo-500/5': selectedProducts.includes(product.id)}">
+                                <div class="flex items-start gap-4">
+                                    <input type="checkbox" :checked="selectedProducts.includes(product.id)" class="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-slate-900" @change="toggleSelect('products', product.id)">
+                                    <img :src="product.image_path || 'https://placehold.co/100x100/1e293b/6366f1?text=img'" class="w-16 h-16 rounded-xl object-cover border border-slate-800">
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="font-bold text-white truncate">{{ product.name }}</h4>
+                                        <p class="text-xs text-slate-400 mt-1">{{ product.category?.name }}</p>
+                                        <p class="text-sm font-bold text-indigo-400 mt-2">{{ currency(product.price) }}</p>
+                                    </div>
                                 </div>
-                                <div class="flex gap-1"><button type="button" class="rounded-2xl bg-blue-500 px-2 py-1 text-xs font-semibold text-white" @click="openEditUser(user)">Edit</button><button type="button" class="rounded-2xl px-2 py-1 text-xs font-semibold text-white" :class="canDeleteUser(user)?'bg-red-500 hover:bg-red-600':'bg-stone-400 cursor-not-allowed'" :disabled="!canDeleteUser(user)" @click="confirmDelete('user', user)">Delete</button></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Tables -->
-            <section class="rounded-[2rem] bg-white p-6 shadow-sm">
-                <h2 class="text-xl font-semibold">Dining Tables</h2>
-                <div class="mt-5 grid gap-4">
-                    <input v-model="tableForm.name" placeholder="Table name" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="tableForm.seats" type="number" min="1" placeholder="Seats" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-stone-600"><input v-model="tableForm.is_active" type="checkbox"><span>Table is active</span></label>
-                    <button type="button" class="rounded-2xl bg-stone-950 px-5 py-3 font-semibold text-white" @click="createTable">Create Table</button>
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        <div class="col-span-full mb-3 flex items-center justify-between rounded-xl bg-orange-50 px-3 py-2 border border-orange-200"><span class="text-sm font-medium text-orange-800">{{ selectedTables.length }} selected</span><button v-if="selectedTables.length > 0" type="button" class="rounded-xl bg-red-500 px-3 py-1 text-xs font-semibold text-white" @click="confirmBatchDelete('table')">Delete Selected</button></div>
-                        <article v-for="table in tables" :key="table.id" class="rounded-2xl border border-stone-200 px-4 py-3" :class="{'border-orange-500 bg-orange-50':selectedTables.includes(table.id)}">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-3">
-                                    <input type="checkbox" :checked="selectedTables.includes(table.id)" class="h-5 w-5 rounded border-stone-300 text-orange-500" @change="toggleSelect('tables', table.id)">
-                                    <div><p class="font-medium">{{ table.name }}</p><p class="text-sm text-stone-500">{{ table.seats }} seats • {{ table.is_active ? 'Active' : 'Hidden' }}</p></div>
+                                <div class="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Stock {{ product.stock_quantity }}</span>
+                                    <div class="flex gap-2">
+                                        <button @click="openEditProduct(product)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition-colors">Edit</button>
+                                        <button @click="confirmDelete('product', product)" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 text-xs font-bold border border-rose-500/20 hover:bg-rose-500/20 transition-colors">Delete</button>
+                                    </div>
                                 </div>
-                                <div class="flex gap-1"><button type="button" class="rounded-2xl bg-blue-500 px-2 py-1 text-xs font-semibold text-white" @click="openEditTable(table)">Edit</button><button type="button" class="rounded-2xl bg-red-500 px-2 py-1 text-xs font-semibold text-white" @click="confirmDelete('table', table)">Delete</button></div>
-                            </div>
-                        </article>
-                    </div>
+                            </article>
+                        </div>
+                    </section>
                 </div>
-            </section>
+
+                <!-- Deals Tab -->
+                <div v-show="activeTab === 'deals'" class="animate-fade-in max-w-5xl space-y-8">
+                    <section class="glass-panel-dark rounded-[2rem] p-8 border border-slate-800/60">
+                        <div class="mb-8">
+                            <h3 class="text-xl font-heading font-bold text-white">Create Special Deal</h3>
+                            <p class="text-sm text-slate-400 mt-1">Bundle products together at a discounted price.</p>
+                        </div>
+                        <div class="grid gap-6">
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Deal Name</span><input v-model="dealForm.name" class="glass-input p-4 rounded-xl text-white"></label>
+                                <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Deal Price</span><input v-model="dealForm.price" type="number" step="0.01" class="glass-input p-4 rounded-xl text-white"></label>
+                            </div>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Description</span><textarea v-model="dealForm.description" class="glass-input p-4 rounded-xl text-white min-h-[80px]"></textarea></label>
+                            
+                            <label class="flex items-center gap-3 p-4 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer w-max">
+                                <input v-model="dealForm.is_active" type="checkbox" class="w-5 h-5 rounded border-slate-700 bg-slate-800 text-indigo-500 focus:ring-indigo-500">
+                                <span class="text-sm font-bold text-white">Deal is currently active</span>
+                            </label>
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-bold text-slate-400 mb-3">Included Items</label>
+                                <div class="space-y-3 p-5 rounded-2xl bg-slate-900/50 border border-slate-800/80">
+                                    <div v-for="(item, index) in dealForm.items" :key="index" class="flex items-center gap-3">
+                                        <select v-model="item.product_id" class="glass-input flex-1 p-3.5 rounded-xl text-white appearance-none cursor-pointer">
+                                            <option v-for="p in products" :key="p.id" :value="p.id" class="bg-slate-900">{{ p.name }}</option>
+                                        </select>
+                                        <div class="w-24">
+                                            <input v-model="item.quantity" type="number" min="1" class="glass-input w-full p-3.5 rounded-xl text-white text-center">
+                                        </div>
+                                        <button @click="dealForm.items.splice(index, 1)" class="w-12 h-12 flex items-center justify-center rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                    <button @click="addDealLine" class="mt-4 w-full py-3 rounded-xl border border-dashed border-indigo-500/50 text-indigo-400 font-bold hover:bg-indigo-500/10 transition-colors">+ Add Another Product</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-slate-800/60">
+                            <button type="button" class="btn-glow bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30" @click="createDeal">Save Deal</button>
+                        </div>
+                    </section>
+
+                    <section>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-heading font-bold text-white">Active Deals</h3>
+                            <div v-if="selectedDeals.length > 0" class="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 px-4 py-2 rounded-xl">
+                                <span class="text-sm font-bold text-rose-400">{{ selectedDeals.length }} selected</span>
+                                <button class="bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-rose-500/20" @click="confirmBatchDelete('deal')">Delete All</button>
+                            </div>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-2">
+                            <article v-for="deal in deals" :key="deal.id" class="glass-panel-dark rounded-2xl p-5 border border-slate-800/60 transition-colors" :class="{'border-indigo-500/50 bg-indigo-500/5': selectedDeals.includes(deal.id)}">
+                                <div class="flex items-start gap-4">
+                                    <input type="checkbox" :checked="selectedDeals.includes(deal.id)" class="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500" @change="toggleSelect('deals', deal.id)">
+                                    <div class="flex-1">
+                                        <div class="flex justify-between items-start">
+                                            <h4 class="font-bold text-white text-lg">{{ deal.name }}</h4>
+                                            <span class="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold text-sm">{{ currency(deal.price) }}</span>
+                                        </div>
+                                        <p class="text-sm text-slate-400 mt-2">{{ deal.description }}</p>
+                                        <div class="mt-4 p-3 rounded-xl bg-slate-900 border border-slate-800">
+                                            <p class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2">Includes</p>
+                                            <ul class="text-sm text-white font-medium space-y-1">
+                                                <li v-for="i in deal.items" :key="i.id">• {{ i.quantity }}x {{ i.product?.name }}</li>
+                                            </ul>
+                                        </div>
+                                        <div class="mt-5 flex gap-2 justify-end">
+                                            <button @click="openEditDeal(deal)" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-700 transition-colors">Edit</button>
+                                            <button @click="confirmDelete('deal', deal)" class="px-4 py-2 rounded-xl bg-rose-500/10 text-rose-400 text-sm font-bold border border-rose-500/20 hover:bg-rose-500/20 transition-colors">Delete</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Users Tab -->
+                <div v-show="activeTab === 'users'" class="animate-fade-in max-w-5xl space-y-8">
+                    <section class="glass-panel-dark rounded-[2rem] p-8 border border-slate-800/60">
+                        <div class="mb-8">
+                            <h3 class="text-xl font-heading font-bold text-white">Create User</h3>
+                            <p class="text-sm text-slate-400 mt-1">Add staff or administrators to the system.</p>
+                        </div>
+                        <div class="grid gap-6 md:grid-cols-2">
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Full Name</span><input v-model="userForm.name" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Email</span><input v-model="userForm.email" type="email" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2">
+                                <span class="text-sm font-bold text-slate-400">Role</span>
+                                <select v-model="userForm.role" class="glass-input p-4 rounded-xl text-white appearance-none cursor-pointer">
+                                    <option value="staff" class="bg-slate-900">Staff (POS Only)</option>
+                                    <option value="admin" class="bg-slate-900">Administrator</option>
+                                </select>
+                            </label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Password</span><input v-model="userForm.password" type="password" class="glass-input p-4 rounded-xl text-white"></label>
+                        </div>
+                        <div v-if="page.props.errors && Object.keys(page.props.errors).length" class="mt-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-sm font-bold text-rose-400">
+                            <p v-for="(m,f) in page.props.errors" :key="f">• {{ m }}</p>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-slate-800/60">
+                            <button type="button" class="btn-glow bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30" @click="createUser">Create User</button>
+                        </div>
+                    </section>
+
+                    <section>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-heading font-bold text-white">System Users</h3>
+                            <div v-if="selectedUsers.length > 0" class="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 px-4 py-2 rounded-xl">
+                                <span class="text-sm font-bold text-rose-400">{{ selectedUsers.length }} selected</span>
+                                <button class="bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-rose-500/20" @click="confirmBatchDelete('user')">Delete All</button>
+                            </div>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            <article v-for="user in users" :key="user.id" class="glass-panel-dark rounded-2xl p-5 border border-slate-800/60 transition-colors" :class="{'border-indigo-500/50 bg-indigo-500/5': selectedUsers.includes(user.id)}">
+                                <div class="flex items-start gap-4">
+                                    <input type="checkbox" :checked="selectedUsers.includes(user.id)" class="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500" @change="toggleSelect('users', user.id)">
+                                    <div class="w-12 h-12 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg border border-indigo-500/30">{{ user.name.charAt(0) }}</div>
+                                    <div class="flex-1 min-w-0">
+                                        <h4 class="font-bold text-white truncate">{{ user.name }}</h4>
+                                        <p class="text-xs text-slate-400 mt-1 truncate">{{ user.email }}</p>
+                                        <span class="inline-block mt-2 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" :class="user.role === 'admin' ? 'bg-violet-500/20 text-violet-400 border border-violet-500/30' : 'bg-slate-800 text-slate-300 border border-slate-700'">{{ user.role }}</span>
+                                    </div>
+                                </div>
+                                <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-end gap-2">
+                                    <button @click="openEditUser(user)" class="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition-colors">Edit</button>
+                                    <button @click="confirmDelete('user', user)" class="px-4 py-1.5 rounded-lg text-xs font-bold transition-colors" :class="canDeleteUser(user) ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'" :disabled="!canDeleteUser(user)">Delete</button>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Tables Tab -->
+                <div v-show="activeTab === 'tables'" class="animate-fade-in max-w-5xl space-y-8">
+                    <section class="glass-panel-dark rounded-[2rem] p-8 border border-slate-800/60">
+                        <div class="mb-8">
+                            <h3 class="text-xl font-heading font-bold text-white">Add Dining Table</h3>
+                            <p class="text-sm text-slate-400 mt-1">Manage physical tables for dine-in orders.</p>
+                        </div>
+                        <div class="grid gap-6 md:grid-cols-2">
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Table Name/Number</span><input v-model="tableForm.name" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Seat Capacity</span><input v-model="tableForm.seats" type="number" min="1" class="glass-input p-4 rounded-xl text-white"></label>
+                            <label class="flex items-center gap-3 p-4 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer w-max md:col-span-2">
+                                <input v-model="tableForm.is_active" type="checkbox" class="w-5 h-5 rounded border-slate-700 bg-slate-800 text-indigo-500 focus:ring-indigo-500">
+                                <span class="text-sm font-bold text-white">Table is active</span>
+                            </label>
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-slate-800/60">
+                            <button type="button" class="btn-glow bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30" @click="createTable">Create Table</button>
+                        </div>
+                    </section>
+
+                    <section>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-heading font-bold text-white">Dining Layout</h3>
+                            <div v-if="selectedTables.length > 0" class="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 px-4 py-2 rounded-xl">
+                                <span class="text-sm font-bold text-rose-400">{{ selectedTables.length }} selected</span>
+                                <button class="bg-rose-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-rose-500/20" @click="confirmBatchDelete('table')">Delete All</button>
+                            </div>
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
+                            <article v-for="table in tables" :key="table.id" class="glass-panel-dark rounded-2xl p-5 border border-slate-800/60 transition-colors" :class="{'border-indigo-500/50 bg-indigo-500/5': selectedTables.includes(table.id)}">
+                                <div class="flex items-start justify-between mb-4">
+                                    <input type="checkbox" :checked="selectedTables.includes(table.id)" class="mt-1 h-5 w-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500" @change="toggleSelect('tables', table.id)">
+                                    <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                    </div>
+                                </div>
+                                <h4 class="font-bold text-white text-lg">{{ table.name }}</h4>
+                                <p class="text-sm font-medium text-slate-400 mt-1">{{ table.seats }} Seats • <span :class="table.is_active ? 'text-emerald-400' : 'text-rose-400'">{{ table.is_active ? 'Active' : 'Hidden' }}</span></p>
+                                
+                                <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-end gap-2">
+                                    <button @click="openEditTable(table)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition-colors">Edit</button>
+                                    <button @click="confirmDelete('table', table)" class="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 text-xs font-bold border border-rose-500/20 hover:bg-rose-500/20 transition-colors">Delete</button>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+                </div>
+            </div>
         </main>
 
-        <!-- Edit Product Modal -->
-        <div v-if="editingProduct" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 px-4 backdrop-blur-sm">
-            <div class="w-full max-w-lg rounded-[2rem] bg-white p-6 shadow-2xl">
-                <div class="flex items-start justify-between gap-4"><div><p class="text-sm uppercase tracking-[0.3em] text-orange-500">Edit Product</p><h2 class="mt-2 text-2xl font-semibold text-stone-900">Update {{ editingProduct.name }}</h2></div><button type="button" class="rounded-full bg-stone-100 px-3 py-2 text-sm text-stone-500" @click="editingProduct = null">Close</button></div>
-                <div class="mt-6 grid gap-4 md:grid-cols-2">
-                    <select v-model="editProductForm.category_id" class="rounded-2xl border border-stone-200 px-4 py-3"><option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option></select>
-                    <input v-model="editProductForm.name" placeholder="Product name" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="editProductForm.price" type="number" step="0.01" placeholder="Price" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="editProductForm.stock_quantity" type="number" placeholder="Stock quantity" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="editProductForm.image_path" placeholder="Image URL" class="rounded-2xl border border-stone-200 px-4 py-3 md:col-span-2">
-                    <textarea v-model="editProductForm.description" placeholder="Description" class="min-h-24 rounded-2xl border border-stone-200 px-4 py-3 md:col-span-2"></textarea>
+        <!-- New Category Modal -->
+        <div v-if="showNewCategoryModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="showNewCategoryModal = false"></div>
+            <div class="relative w-full max-w-sm glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-heading font-bold text-white">Add Category</h2>
+                    <button @click="showNewCategoryModal = false" class="text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                 </div>
-                <button type="button" class="mt-4 w-full rounded-2xl bg-orange-500 px-5 py-3 font-semibold text-white" @click="updateProduct">Update Product</button>
+                <div>
+                    <input v-model="newCategoryName" placeholder="Category name" class="glass-input w-full p-4 rounded-xl text-white mb-6">
+                    <button @click="createCategory" class="btn-glow w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30">Create</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Product Modal -->
+        <div v-if="editingProduct" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="editingProduct = null"></div>
+            <div class="relative w-full max-w-lg glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-heading font-bold text-white">Edit {{ editingProduct.name }}</h2>
+                    <button @click="editingProduct = null" class="text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </div>
+                <div class="grid gap-5 md:grid-cols-2">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-400 mb-2">Category</label>
+                        <select v-model="editProductForm.category_id" class="glass-input w-full p-3.5 rounded-xl text-white appearance-none cursor-pointer">
+                            <option v-for="c in categories" :key="c.id" :value="c.id" class="bg-slate-900">{{ c.name }}</option>
+                        </select>
+                        <div class="mt-2 text-xs text-rose-400 text-right"><span class="cursor-pointer font-bold hover:text-rose-300" @click="deleteCategory(categories.find(c => c.id === editProductForm.category_id))">Delete Category</span></div>
+                    </div>
+                    <div><label class="block text-sm font-bold text-slate-400 mb-2">Name</label><input v-model="editProductForm.name" class="glass-input w-full p-3.5 rounded-xl text-white"></div>
+                    <div><label class="block text-sm font-bold text-slate-400 mb-2">Price</label><input v-model="editProductForm.price" type="number" step="0.01" class="glass-input w-full p-3.5 rounded-xl text-white"></div>
+                    <div><label class="block text-sm font-bold text-slate-400 mb-2">Stock</label><input v-model="editProductForm.stock_quantity" type="number" class="glass-input w-full p-3.5 rounded-xl text-white"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-bold text-slate-400 mb-2">Image URL</label><input v-model="editProductForm.image_path" class="glass-input w-full p-3.5 rounded-xl text-white"></div>
+                    <div class="md:col-span-2"><label class="block text-sm font-bold text-slate-400 mb-2">Description</label><textarea v-model="editProductForm.description" class="glass-input w-full p-3.5 rounded-xl text-white min-h-[80px]"></textarea></div>
+                </div>
+                <button @click="updateProduct" class="btn-glow mt-8 w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30">Update Product</button>
             </div>
         </div>
 
         <!-- Edit Deal Modal -->
-        <div v-if="editingDeal" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 px-4 backdrop-blur-sm">
-            <div class="w-full max-w-lg rounded-[2rem] bg-white p-6 shadow-2xl">
-                <div class="flex items-start justify-between gap-4"><div><p class="text-sm uppercase tracking-[0.3em] text-orange-500">Edit Deal</p><h2 class="mt-2 text-2xl font-semibold text-stone-900">Update {{ editingDeal.name }}</h2></div><button type="button" class="rounded-full bg-stone-100 px-3 py-2 text-sm text-stone-500" @click="editingDeal = null">Close</button></div>
-                <div class="mt-6 grid gap-4">
-                    <input v-model="editDealForm.name" placeholder="Deal name" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <textarea v-model="editDealForm.description" placeholder="Deal description" class="min-h-20 rounded-2xl border border-stone-200 px-4 py-3"></textarea>
-                    <input v-model="editDealForm.price" type="number" step="0.01" placeholder="Deal price" class="rounded-2xl border border-stone-200 px-4 py-3">
-                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-stone-600"><input v-model="editDealForm.is_active" type="checkbox"><span>Deal is active</span></label>
-                    <div class="space-y-3 rounded-2xl bg-stone-50 p-4">
-                        <div v-for="(item, index) in editDealForm.items" :key="index" class="grid gap-3 md:grid-cols-[1fr_100px_40px]">
-                            <select v-model="item.product_id" class="rounded-2xl border border-stone-200 px-4 py-3"><option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option></select>
-                            <input v-model="item.quantity" type="number" min="1" class="rounded-2xl border border-stone-200 px-4 py-3">
-                            <button type="button" class="rounded-2xl bg-red-500 px-2 py-3 text-white font-semibold" @click="editDealForm.items.splice(index, 1)">×</button>
+        <div v-if="editingDeal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="editingDeal = null"></div>
+            <div class="relative w-full max-w-lg glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-heading font-bold text-white">Edit {{ editingDeal.name }}</h2>
+                    <button @click="editingDeal = null" class="text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </div>
+                <div class="grid gap-5">
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Name</span><input v-model="editDealForm.name" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Price</span><input v-model="editDealForm.price" type="number" step="0.01" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Description</span><textarea v-model="editDealForm.description" class="glass-input p-3.5 rounded-xl text-white min-h-[80px]"></textarea></label>
+                    <label class="flex items-center gap-3 mt-2"><input v-model="editDealForm.is_active" type="checkbox" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500"><span class="text-sm font-bold text-white">Deal is active</span></label>
+                    
+                    <div class="mt-4 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                        <p class="text-sm font-bold text-slate-400 mb-2">Included Items</p>
+                        <div v-for="(item, index) in editDealForm.items" :key="index" class="flex gap-2">
+                            <select v-model="item.product_id" class="glass-input flex-1 p-3 rounded-xl text-white appearance-none">
+                                <option v-for="p in products" :key="p.id" :value="p.id" class="bg-slate-900">{{ p.name }}</option>
+                            </select>
+                            <input v-model="item.quantity" type="number" min="1" class="glass-input w-20 p-3 rounded-xl text-white text-center">
+                            <button @click="editDealForm.items.splice(index, 1)" class="w-12 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors">×</button>
                         </div>
-                        <button type="button" class="rounded-2xl border border-dashed border-orange-300 px-4 py-3 text-sm font-medium text-orange-500" @click="addEditDealLine">Add Another Item</button>
+                        <button @click="addEditDealLine" class="w-full py-2 rounded-xl border border-dashed border-indigo-500/50 text-indigo-400 font-bold hover:bg-indigo-500/10 text-sm mt-2">+ Add Item</button>
                     </div>
                 </div>
-                <button type="button" class="mt-4 w-full rounded-2xl bg-orange-500 px-5 py-3 font-semibold text-white" @click="updateDeal">Update Deal</button>
+                <button @click="updateDeal" class="btn-glow mt-8 w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30">Update Deal</button>
             </div>
         </div>
 
-        <!-- Edit User Modal -->
-        <div v-if="editingUser" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 px-4 backdrop-blur-sm">
-            <div class="w-full max-w-md rounded-[2rem] bg-white p-6 shadow-2xl">
-                <div class="flex items-start justify-between gap-4"><div><p class="text-sm uppercase tracking-[0.3em] text-orange-500">Edit User</p><h2 class="mt-2 text-2xl font-semibold text-stone-900">Update {{ editingUser.name }}</h2></div><button type="button" class="rounded-full bg-stone-100 px-3 py-2 text-sm text-stone-500" @click="editingUser = null">Close</button></div>
-                <div class="mt-6 space-y-4">
-                    <input v-model="editUserForm.name" placeholder="Full name" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="editUserForm.email" placeholder="Email" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <select v-model="editUserForm.role" class="w-full rounded-2xl border border-stone-200 px-4 py-3"><option value="staff">Staff</option><option value="admin">Admin</option></select>
-                    <input v-model="editUserForm.password" type="password" placeholder="New password (leave blank)" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
+        <!-- Edit User/Table Modals... Using similar dark styling -->
+        <div v-if="editingUser" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="editingUser = null"></div>
+            <div class="relative w-full max-w-md glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-heading font-bold text-white">Edit {{ editingUser.name }}</h2>
+                    <button @click="editingUser = null" class="text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                 </div>
-                <button type="button" class="mt-4 w-full rounded-2xl bg-stone-950 px-5 py-3 font-semibold text-white" @click="updateUser">Update User</button>
+                <div class="grid gap-5">
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Name</span><input v-model="editUserForm.name" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Email</span><input v-model="editUserForm.email" type="email" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="grid gap-2">
+                        <span class="text-sm font-bold text-slate-400">Role</span>
+                        <select v-model="editUserForm.role" class="glass-input p-3.5 rounded-xl text-white appearance-none">
+                            <option value="staff" class="bg-slate-900">Staff</option><option value="admin" class="bg-slate-900">Admin</option>
+                        </select>
+                    </label>
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">New Password (optional)</span><input v-model="editUserForm.password" type="password" class="glass-input p-3.5 rounded-xl text-white"></label>
+                </div>
+                <button @click="updateUser" class="btn-glow mt-8 w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30">Update User</button>
             </div>
         </div>
 
-        <!-- Edit Table Modal -->
-        <div v-if="editingTable" class="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 px-4 backdrop-blur-sm">
-            <div class="w-full max-w-md rounded-[2rem] bg-white p-6 shadow-2xl">
-                <div class="flex items-start justify-between gap-4"><div><p class="text-sm uppercase tracking-[0.3em] text-orange-500">Edit Table</p><h2 class="mt-2 text-2xl font-semibold text-stone-900">Update {{ editingTable.name }}</h2></div><button type="button" class="rounded-full bg-stone-100 px-3 py-2 text-sm text-stone-500" @click="editingTable = null">Close</button></div>
-                <div class="mt-6 space-y-4">
-                    <input v-model="editTableForm.name" placeholder="Table name" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <input v-model="editTableForm.seats" type="number" min="1" placeholder="Seats" class="w-full rounded-2xl border border-stone-200 px-4 py-3">
-                    <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-stone-600"><input v-model="editTableForm.is_active" type="checkbox"><span>Table is active</span></label>
+        <div v-if="editingTable" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="editingTable = null"></div>
+            <div class="relative w-full max-w-md glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-heading font-bold text-white">Edit {{ editingTable.name }}</h2>
+                    <button @click="editingTable = null" class="text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                 </div>
-                <button type="button" class="mt-4 w-full rounded-2xl bg-stone-950 px-5 py-3 font-semibold text-white" @click="updateTable">Update Table</button>
+                <div class="grid gap-5">
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Name</span><input v-model="editTableForm.name" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="grid gap-2"><span class="text-sm font-bold text-slate-400">Seats</span><input v-model="editTableForm.seats" type="number" min="1" class="glass-input p-3.5 rounded-xl text-white"></label>
+                    <label class="flex items-center gap-3 mt-2"><input v-model="editTableForm.is_active" type="checkbox" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-indigo-500"><span class="text-sm font-bold text-white">Table is active</span></label>
+                </div>
+                <button @click="updateTable" class="btn-glow mt-8 w-full bg-indigo-600 text-white py-3.5 rounded-xl font-bold shadow-lg shadow-indigo-600/30">Update Table</button>
             </div>
         </div>
 
         <!-- Delete Modal -->
-        <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" @click.self="cancelDelete">
-            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-                <div class="flex items-center gap-4">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-red-100"><svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg></div>
-                    <div><h3 class="text-xl font-semibold text-stone-900">Confirm Delete</h3><p class="mt-1 text-sm text-stone-500">{{ getDeleteMessage() }}</p></div>
+        <div v-if="showDeleteModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="cancelDelete"></div>
+            <div class="relative w-full max-w-md glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700 text-center">
+                <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-500/30">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                 </div>
-                <p class="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">This action cannot be undone.</p>
-                <div class="mt-6 flex gap-3">
-                    <button type="button" class="flex-1 rounded-2xl border border-stone-200 px-4 py-3 font-semibold text-stone-700" @click="cancelDelete">Cancel</button>
-                    <button type="button" class="flex-1 rounded-2xl bg-red-500 px-4 py-3 font-semibold text-white" @click="executeDelete">Delete</button>
+                <h3 class="text-xl font-heading font-bold text-white">Confirm Delete</h3>
+                <p class="mt-2 text-sm text-slate-400">{{ getDeleteMessage() }}</p>
+                <div class="mt-8 flex gap-3">
+                    <button @click="cancelDelete" class="flex-1 py-3.5 rounded-xl font-bold bg-slate-800 text-white hover:bg-slate-700 transition-colors">Cancel</button>
+                    <button @click="executeDelete" class="flex-1 btn-glow bg-rose-500 text-white py-3.5 rounded-xl font-bold shadow-[0_10px_20px_rgba(244,63,94,0.2)]">Delete</button>
                 </div>
             </div>
         </div>
-
+        
         <!-- Success Modal -->
-        <div v-if="showSuccessModal || showSaveSuccess" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" @click.self="closeSuccessModal">
-            <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl animate-bounce-in">
-                <div class="flex flex-col items-center text-center">
-                    <div class="flex h-16 w-16 items-center justify-center rounded-full bg-green-100"><svg class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg></div>
-                    <h3 class="mt-4 text-xl font-semibold text-stone-900">Success!</h3>
-                    <p class="mt-2 text-sm text-stone-500">{{ successMessage }}</p>
-                    <button type="button" class="mt-6 w-full rounded-2xl bg-green-500 px-4 py-3 font-semibold text-white hover:bg-green-600" @click="closeSuccessModal">OK</button>
+        <div v-if="showSuccessModal || showSaveSuccess" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-md animate-fade-in" @click="closeSuccessModal"></div>
+            <div class="relative w-full max-w-sm glass-panel-dark rounded-[2rem] p-8 shadow-2xl animate-scale-in border border-slate-700 text-center">
+                <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-4 border border-emerald-500/30">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 </div>
+                <h3 class="text-xl font-heading font-bold text-white">Success!</h3>
+                <p class="mt-2 text-sm text-slate-400">{{ successMessage }}</p>
+                <button @click="closeSuccessModal" class="mt-8 w-full btn-glow bg-emerald-500 text-white py-3.5 rounded-xl font-bold shadow-[0_10px_20px_rgba(16,185,129,0.2)]">Done</button>
             </div>
         </div>
     </div>

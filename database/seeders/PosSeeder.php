@@ -18,6 +18,11 @@ class PosSeeder extends Seeder
     public function run(): void
     {
         $menu = [
+            'Pizza' => [
+                ['name' => 'Margherita Pizza', 'price' => 12.99, 'stock' => 30],
+                ['name' => 'Pepperoni Pizza', 'price' => 14.49, 'stock' => 25],
+                ['name' => 'Chicken Supreme Pizza', 'price' => 15.99, 'stock' => 20],
+            ],
             'Burgers' => [
                 ['name' => 'Classic Beef Burger', 'price' => 8.99, 'stock' => 40],
                 ['name' => 'Double Cheese Burger', 'price' => 10.49, 'stock' => 34],
@@ -40,7 +45,8 @@ class PosSeeder extends Seeder
             ],
         ];
 
-        $images = [
+$images = [
+            'Pizza' => 'https://images.unsplash.com/photo-1574071318509-1bc6f5997374?auto=format&fit=crop&w=800&q=80',
             'Burgers' => 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80',
             'Shawarma' => 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=800&q=80',
             'Fries' => 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80',

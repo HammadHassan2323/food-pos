@@ -1,4 +1,6 @@
 <script setup>
+import { nextTick, ref, watch } from 'vue';
+
 const props = defineProps({
     order: { type: Object, default: null },
     settings: { type: Object, default: () => ({}) },
@@ -6,11 +8,38 @@ const props = defineProps({
     showOnScreen: { type: Boolean, default: false },
 });
 
+const barcodeSvg = ref(null);
+
 const formatDate = (value) =>
     new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium' }).format(new Date(value));
 
 const formatTime = (value) =>
     new Intl.DateTimeFormat('en-PK', { timeStyle: 'short' }).format(new Date(value));
+
+const renderBarcode = async () => {
+    await nextTick();
+    if (props.order && barcodeSvg.value && typeof window !== 'undefined' && window.JsBarcode) {
+        try {
+            window.JsBarcode(barcodeSvg.value, props.order.order_number || `ORD-${props.order.id}`, {
+                format: "CODE128",
+                width: 2,
+                height: 60,
+                displayValue: false,
+                margin: 5
+            });
+        } catch (e) {
+            console.error('Barcode generation failed:', e);
+        }
+    }
+};
+
+watch(
+    () => props.order,
+    () => {
+        renderBarcode();
+    },
+    { immediate: true, deep: true }
+);
 </script>
 
 <template>
@@ -64,6 +93,11 @@ const formatTime = (value) =>
         </div>
         <div class="mt-1 text-center text-[10px] text-stone-500">
             Complaints: {{ settings.phone_primary }}
+        </div>
+
+        <!-- Receipt Barcode - Scan to bill table -->
+        <div v-if="order" class="mt-6 flex justify-center">
+            <svg ref="barcodeSvg" class="h-[60px] w-[220px]"></svg>
         </div>
     </section>
 </template>

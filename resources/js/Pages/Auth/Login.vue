@@ -16,52 +16,65 @@ const submit = () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-[radial-gradient(circle_at_top,_#fed7aa,_#fff7ed_35%,_#111827_36%,_#020617_100%)] px-4 py-10">
-        <div class="mx-auto grid min-h-[90vh] max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-white shadow-2xl lg:grid-cols-[1.1fr_0.9fr]">
-            <section class="hidden bg-stone-950 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-                <div>
-                    <p class="text-sm uppercase tracking-[0.35em] text-orange-400">Restaurant Control</p>
-                    <h1 class="mt-4 max-w-md text-5xl font-semibold leading-tight">Run your POS, dine-in floor, and admin tools from one place.</h1>
+    <div class="min-h-screen bg-slate-950 text-slate-300 font-sans selection:bg-indigo-500/30 flex items-center justify-center p-4 relative overflow-hidden">
+        
+        <!-- Background Elements -->
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/20 rounded-full blur-[120px] pointer-events-none"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-violet-600/20 rounded-full blur-[120px] pointer-events-none"></div>
+
+        <div class="w-full max-w-5xl glass-panel-dark rounded-[2rem] border border-slate-800/60 shadow-2xl overflow-hidden flex flex-col md:flex-row relative z-10 animate-fade-in">
+            
+            <section class="hidden md:flex flex-col justify-between w-1/2 p-12 bg-slate-900/50 border-r border-slate-800/60 relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent pointer-events-none"></div>
+                
+                <div class="relative z-10">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-2xl shadow-[0_0_20px_rgba(99,102,241,0.5)] mb-6">
+                        F
+                    </div>
+                    <p class="text-xs uppercase tracking-[0.3em] text-indigo-400 font-bold mb-3">Restaurant System</p>
+                    <h1 class="text-4xl font-heading font-bold text-white leading-tight">Run your business with a premium interface.</h1>
                 </div>
 
-                <div class="space-y-4 text-sm text-stone-300">
-                    <p>Admin login controls products, prices, deals, staff, tables, and branded receipt settings.</p>
-                    <p>Default seeded admin credentials are prefilled so you can get in immediately.</p>
+                <div class="relative z-10 space-y-4 text-sm text-slate-400 font-medium">
+                    <p>Experience our new dark glassmorphism design. Login to access POS, manage inventory, and configure your restaurant settings.</p>
+                    <p class="px-4 py-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300">Default credentials are prefilled for immediate access.</p>
                 </div>
             </section>
 
-            <section class="flex items-center justify-center bg-white p-6 md:p-10">
-                <div class="w-full max-w-md">
-                    <p class="text-sm uppercase tracking-[0.35em] text-orange-500">Fast Food POS</p>
-                    <h2 class="mt-3 text-3xl font-semibold text-stone-900">Sign in</h2>
-                    <p class="mt-2 text-sm text-stone-500">Only authorized users can access the POS and admin panels.</p>
+            <section class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+                <div class="max-w-md w-full mx-auto">
+                    <div class="md:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-[0_0_15px_rgba(99,102,241,0.5)] mb-6">
+                        F
+                    </div>
+                    <h2 class="text-3xl font-heading font-bold text-white">Welcome Back</h2>
+                    <p class="mt-2 text-sm text-slate-400 font-medium">Sign in to access your dashboard.</p>
 
-                    <form class="mt-8 space-y-4" @submit.prevent="submit">
-                        <label class="grid gap-2">
-                            <span class="text-sm font-medium text-stone-700">Email</span>
+                    <form class="mt-8 space-y-5" @submit.prevent="submit">
+                        <label class="block">
+                            <span class="block text-sm font-bold text-slate-400 mb-2">Email Address</span>
                             <input
                                 v-model="form.email"
                                 name="email"
                                 autocomplete="username"
                                 type="email"
                                 autofocus
-                                class="rounded-2xl border border-stone-200 px-4 py-3 outline-none transition focus:border-orange-400"
+                                class="glass-input w-full p-4 rounded-xl text-white transition-all focus:ring-2 focus:ring-indigo-500/50"
                             >
                         </label>
 
-                        <label class="grid gap-2">
-                            <span class="text-sm font-medium text-stone-700">Password</span>
+                        <label class="block">
+                            <span class="block text-sm font-bold text-slate-400 mb-2">Password</span>
                             <div class="relative">
                                 <input
                                     v-model="form.password"
                                     name="password"
                                     autocomplete="current-password"
                                     :type="showPassword ? 'text' : 'password'"
-                                    class="w-full rounded-2xl border border-stone-200 px-4 py-3 pr-20 outline-none transition focus:border-orange-400"
+                                    class="glass-input w-full p-4 pr-20 rounded-xl text-white transition-all focus:ring-2 focus:ring-indigo-500/50"
                                 />
                                 <button
                                     type="button"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-stone-500 shadow-sm ring-1 ring-stone-200 transition hover:bg-stone-50"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800/50 px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
                                     @click="showPassword = !showPassword"
                                 >
                                     {{ showPassword ? 'Hide' : 'Show' }}
@@ -69,17 +82,17 @@ const submit = () => {
                             </div>
                         </label>
 
-                        <label class="flex items-center gap-3 rounded-2xl border border-stone-200 px-4 py-3 text-sm text-stone-600">
-                            <input v-model="form.remember" type="checkbox">
-                            <span>Remember this device</span>
+                        <label class="flex items-center gap-3 p-4 rounded-xl bg-slate-900/50 border border-slate-800/80 cursor-pointer transition-colors hover:bg-slate-800/50">
+                            <input v-model="form.remember" type="checkbox" class="w-5 h-5 rounded border-slate-700 bg-slate-800 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-slate-900">
+                            <span class="text-sm font-bold text-white">Remember this device</span>
                         </label>
 
-                        <p v-if="page.props.errors?.email" class="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">
+                        <div v-if="page.props.errors?.email" class="rounded-xl bg-rose-500/10 border border-rose-500/20 p-4 text-sm font-bold text-rose-400 animate-slide-up">
                             {{ page.props.errors.email }}
-                        </p>
+                        </div>
 
-                        <button type="submit" class="w-full rounded-2xl bg-orange-500 px-4 py-3 font-semibold text-white transition hover:bg-orange-400">
-                            Login
+                        <button type="submit" class="w-full btn-glow bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-indigo-600/30 mt-4">
+                            Sign In
                         </button>
                     </form>
                 </div>
